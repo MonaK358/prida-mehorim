@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>אבחון פרידה מהורים</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf7f2;
+      --card: #fffcf7;
+      --primary: #8b6040;
+      --secondary: #c4905a;
+      --accent: #eddec8;
+      --text: #3a2618;
+      --muted: #7a5c42;
+      --sage: #6b9e70;
+      --gold: #d4a55a;
+      --red: #c46050;
+      --border: #e0c9ae;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    .wrap { max-width: 740px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    /* ---- screens ---- */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ---- hero ---- */
+    .hero { text-align: center; padding: 52px 0 36px; }
+    .hero h1 { font-size: 2rem; color: var(--primary); margin-bottom: 8px; }
+    .hero .sub { color: var(--muted); font-size: 1rem; }
+
+    /* ---- info card ---- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 5px solid var(--secondary);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    .card h3 { color: var(--primary); margin-bottom: 10px; font-size: 1rem; }
+    .card p, .card li { color: var(--muted); font-size: 0.92rem; }
+    .card ul { padding-right: 20px; }
+    .card li { margin-bottom: 4px; }
+
+    /* ---- icon row ---- */
+    .icon-row { display: flex; gap: 12px; justify-content: center; margin: 28px 0; flex-wrap: wrap; }
+    .icon-item { text-align: center; min-width: 100px; }
+    .icon-item .em { font-size: 2.2rem; display: block; margin-bottom: 6px; }
+    .icon-item span { font-size: 0.8rem; color: var(--muted); }
+
+    /* ---- buttons ---- */
+    .btn {
+      display: inline-block;
+      padding: 13px 32px;
+      border-radius: 30px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.97rem;
+      font-weight: 600;
+      transition: all 0.25s;
+    }
+    .btn-main { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; }
+    .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(139,96,64,.3); }
+    .btn-ghost { background: var(--accent); color: var(--primary); border: 2px solid var(--secondary); }
+    .btn-ghost:hover { background: var(--secondary); color: white; }
+    .center { text-align: center; }
+    .mt24 { margin-top: 24px; }
+    .mt36 { margin-top: 36px; }
+
+    /* ---- progress ---- */
+    .prog-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .prog-track { background: var(--accent); border-radius: 8px; height: 8px; overflow: hidden; margin-bottom: 22px; }
+    .prog-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--primary), var(--secondary)); transition: width 0.45s ease; }
+
+    /* ---- category header ---- */
+    .cat-header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+    }
+    .cat-header .ce { font-size: 2rem; margin-bottom: 6px; }
+    .cat-header h2 { font-size: 1.2rem; margin-bottom: 4px; }
+    .cat-header p { font-size: 0.88rem; opacity: 0.9; }
+
+    /* ---- question card ---- */
+    .qcard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .qtext { font-size: 0.95rem; margin-bottom: 14px; color: var(--text); }
+
+    .scale { display: flex; gap: 6px; }
+    .scale-opt { flex: 1; text-align: center; }
+    .scale-opt input { display: none; }
+    .scale-opt label {
+      display: block;
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 2px solid var(--accent);
+      cursor: pointer;
+      font-size: 0.72rem;
+      color: var(--muted);
+      transition: all 0.18s;
+      line-height: 1.3;
+    }
+    .scale-opt input:checked + label { background: var(--primary); border-color: var(--primary); color: white; font-weight: 700; }
+    .scale-opt label:hover { border-color: var(--secondary); background: var(--accent); }
+    .scale-ends { display: flex; justify-content: space-between; margin-top: 5px; padding: 0 2px; }
+    .scale-ends span { font-size: 0.7rem; color: var(--muted); }
+
+    /* ---- nav ---- */
+    .nav { display: flex; justify-content: space-between; margin-top: 28px; gap: 10px; }
+
+    /* ---- results ---- */
+    .rcard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+    .rcard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .rcat-name { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--primary); font-size: 1rem; }
+    .rscore-label { font-size: 0.85rem; color: var(--muted); }
+    .rtrack { background: var(--accent); border-radius: 6px; height: 11px; overflow: hidden; margin-bottom: 10px; }
+    .rfill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+    .lv-low { background: var(--sage); }
+    .lv-mid { background: var(--gold); }
+    .lv-hi  { background: var(--red); }
+    .rinsight { font-size: 0.88rem; color: var(--muted); }
+
+    /* ---- healing ---- */
+    .tabs { display: flex; gap: 6px; margin-bottom: 22px; background: var(--accent); padding: 5px; border-radius: 12px; }
+    .tab { flex: 1; padding: 9px 4px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 0.8rem; color: var(--muted); transition: all 0.2s; }
+    .tab.active { background: white; color: var(--primary); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .hsec {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 5px solid var(--secondary);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+    .hsec h3 { color: var(--primary); font-size: 1.05rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .hex {
+      background: var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .hex h4 { color: var(--primary); font-size: 0.9rem; margin-bottom: 6px; }
+    .hex p { font-size: 0.85rem; color: var(--text); line-height: 1.65; }
+
+    /* ---- path ---- */
+    .step { display: flex; gap: 14px; margin-bottom: 20px; }
+    .step-num {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; flex-shrink: 0;
+    }
+    .step-body h4 { color: var(--primary); font-size: 0.95rem; margin-bottom: 5px; }
+    .step-body p { font-size: 0.87rem; color: var(--muted); }
+
+    /* ---- quote ---- */
+    .quote {
+      background: linear-gradient(135deg, rgba(139,96,64,.08), rgba(196,144,90,.08));
+      border-right: 4px solid var(--secondary);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-style: italic;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* ---- note ---- */
+    .note { background: rgba(196,144,90,.12); border: 1px solid var(--secondary); border-radius: 10px; padding: 12px 16px; margin: 18px 0; font-size: 0.83rem; color: var(--text); }
+    .note strong { color: var(--primary); }
+
+    @media (max-width: 560px) {
+      .hero h1 { font-size: 1.65rem; }
+      .scale-opt label { font-size: 0.65rem; padding: 7px 2px; }
+      .tabs { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== WELCOME ===================== -->
+<div class="screen active" id="s-welcome">
+  <div class="hero">
+    <h1>🌱 פרידה מהורים</h1>
+    <p class="sub">כלי אבחון עצמי ומפת דרך לחירות רגשית</p>
+  </div>
+
+  <div class="card">
+    <h3>למה הכלי הזה נוצר?</h3>
+    <p>מבוסס על הספר <em>"הורות כמעשה ניסים"</em> — הכלי עוזר לזהות את הדפוסים שבהם אנחנו עדיין נאמנים לבית ההורים: לא מתוך בחירה מודעת, אלא מתוך נאמנות אוטומטית שנרקמה בילדות.</p>
+  </div>
+
+  <div class="icon-row">
+    <div class="icon-item"><span class="em">🔍</span><span>זיהוי דפוסים</span></div>
+    <div class="icon-item"><span class="em">💡</span><span>הבנה עמוקה</span></div>
+    <div class="icon-item"><span class="em">🌿</span><span>כלי ריפוי</span></div>
+    <div class="icon-item"><span class="em">🚀</span><span>מפת פרידה</span></div>
+  </div>
+
+  <div class="card">
+    <h3>5 תחומי אבחון</h3>
+    <ul>
+      <li>🧠 <strong>אמונות שהפנמת</strong> — אמונות שספגת מהבית</li>
+      <li>❤️ <strong>נאמנות רגשית</strong> — שמירה על רגשות הוריך על חשבון שלך</li>
+      <li>👤 <strong>חיבור לכאב ילדות</strong> — חיפוש הורים בדמויות אחרות</li>
+      <li>🌱 <strong>בקשות שלא נענו</strong> — ששת הצרכים הבסיסיים מהילדות</li>
+      <li>🔄 <strong>דפוסי קשר</strong> — לחזור על מה שראית בבית</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <strong>שימו לב:</strong> כלי זה הוא לצמיחה עצמית בלבד — אינו תחליף לטיפול מקצועי. אם עולות תחושות קשות, פנו לפסיכולוג/ית או מטפל/ת.
+  </div>
+
+  <div class="center mt36">
+    <button class="btn btn-main" onclick="startQuiz()">מתחילים ←</button>
+  </div>
+</div>
+
+<!-- ===================== QUIZ ===================== -->
+<div class="screen" id="s-quiz">
+  <p class="prog-label" id="prog-label">קטגוריה 1 מתוך 5</p>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div id="cat-hdr"></div>
+  <div id="qs"></div>
+  <div class="nav">
+    <button class="btn btn-ghost" id="btn-prev" onclick="prevCat()" style="display:none">→ הקודם</button>
+    <button class="btn btn-main" id="btn-next" onclick="nextCat()">הבא ←</button>
+  </div>
+</div>
+
+<!-- ===================== RESULTS ===================== -->
+<div class="screen" id="s-results">
+  <div class="hero" style="padding-top:32px">
+    <h1>התוצאות שלך</h1>
+    <p class="sub">כך נראים דפוסי הנאמנות שלך לבית ההורים</p>
+  </div>
+  <div id="res"></div>
+  <div class="center mt36">
+    <button class="btn btn-main" onclick="showHealing()">לכלי הריפוי ←</button>
+  </div>
+</div>
+
+<!-- ===================== HEALING ===================== -->
+<div class="screen" id="s-healing">
+  <div class="hero" style="padding-top:32px">
+    <h1>🌿 מרחב הריפוי</h1>
+    <p class="sub">כלים ממוקדים לדפוסים שזיהית</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('pane-ex',this)">תרגילים</button>
+    <button class="tab" onclick="switchTab('pane-path',this)">מסלול לפרידה רגשית</button>
+    <button class="tab" onclick="switchTab('pane-tz',this)">מדריך הצינור</button>
+  </div>
+
+  <div class="tab-pane active" id="pane-ex">
+    <div id="exdiv"></div>
+  </div>
+
+  <div class="tab-pane" id="pane-path">
+    <div class="hsec">
+      <h3>🗺️ שלבי הפרידה הרגשית</h3>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>עצור — פרידה היא לא נגד הוריך</h4>
+          <p>הצעד הראשון הוא להפסיק לחשוב שפרידה רגשית פירושה בגידה. אתה/את רשאי/ת להיות עצמך — ועדיין לאהוב אותם.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>זיהוי — מה קיבלת ומה לא</h4>
+          <p>חזור/י לזכרונות ילדות. אילו הודעות קיבלת? מה אמרו, מה הוכחש, מה לא נאמר? רשום/י ללא שיפוט — רק לזהות.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>הכרה — תודה ושחרור</h4>
+          <p>הורים עשו מה שיכלו עם מה שהיה להם. בחר/י לשחרר את הכעס — לא כי "הם היו צודקים", אלא כי אתה/את ראוי/ה לחיות בחופש ממנו.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>בחירה — מה לקחת, מה להשאיר</h4>
+          <p>לא כל מה שקיבלת שווה לשמור. בחר/י במודע: מה מהאמונות, הדפוסים, והערכים שלהם אתה/את בוחר/ת להמשיך?</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h4>יצירה — להיות הורה לעצמך</h4>
+          <p>פרידה אמיתית פירושה ללמוד להורות לעצמך — לתת לעצמך מה שלא קיבלת: כבוד, קרבה, חופש, ביטוי, שייכות.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <h4>חיבור מחדש — קשר בוגר חדש</h4>
+          <p>הפרידה הרגשית מאפשרת קשר אמיתי יותר. אפשר לפגוש את הוריך כבוגר/ת — לא כילד/ה שזקוק/ה להם, אלא כשווה.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="pane-tz">
+    <div class="hsec">
+      <h3>💧 פתיחת הצינור — תרגיל ויזואליזציה</h3>
+      <p style="margin-bottom:18px; font-size:0.9rem; color:var(--muted)">הצינור הוא המטאפורה לאהבה שזורמת בין הורים לילדים — שלפעמים נסתמת.</p>
+
+      <div class="hex">
+        <h4>שלב א׳ — הכנה (5 דקות)</h4>
+        <p>שב/י במקום שקט. קח/י נשימות עמוקות. דמיין/י שורש של עץ גדול יוצא מחוט השדרה שלך ויורד לאדמה. אתה/את מוגן/ת ויציב/ה.</p>
+      </div>
+
+      <div class="hex">
+        <h4>שלב ב׳ — פגישה עם ההורה (10 דקות)</h4>
+        <p>דמיין/י את ההורה שאתה/את רוצה לגשת אליו/ה. הוא/היא מגיע/ה ויושב/ת מולך. ראה/ראי את פניהם. מה אתה/את מרגיש/ה?<br><br>
+        בלב שלך, שאל/י: <em>"מה אני מבקש/ת ממך שעדיין לא קיבלתי?"</em> הקשב/י לתשובה הפנימית.</p>
+      </div>
+
+      <div class="hex">
+        <h4>שלב ג׳ — פתיחת הצינור (10 דקות)</h4>
+        <p>דמיין/י את הצינור שבין לבבך ללב ההורה. הוא אולי סתום, כפוף, או צר.<br><br>
+        אמור/י בלבך: <em>"אני מוכן/ה לפתוח את הצינור. לא כי כל הכאב נעלם, אלא כי אני בוחר/ת בחיבור על פני הסתימה."</em><br><br>
+        דמיין/י אור חם זורם דרך הצינור — מהם אליך, ממך אליהם.</p>
+      </div>
+
+      <div class="hex">
+        <h4>שלב ד׳ — שחרור (5 דקות)</h4>
+        <p>אמור/י לדמות ההורה שבדמיונך:<br>
+        <em>"אני אוהב/ת אותך. ואני גם בוחר/ת את עצמי. אני יכול/ה להכיל את שניהם."</em><br><br>
+        נשום/י לאט. פתח/י עיניים.</p>
+      </div>
+
+      <div class="quote">
+        "הפרידה מהוריינו — הפנימית — היא השחרור הגדול ביותר שיש. שחרור בלי שאנחנו מאבדים אותם, ובלי שהם מאבדים אותנו. ההשחרור הזה הוא שמאפשר לנו לתת לילדינו בחופש ובמקום."
+      </div>
+    </div>
+  </div>
+
+  <div class="center mt24">
+    <button class="btn btn-ghost" onclick="go('s-results')">← חזרה לתוצאות</button>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// -------------------------------------------------------
+// DATA
+// -------------------------------------------------------
+
+const CATS = [
+  {
+    id: 'mantras',
+    em: '🧠',
+    name: 'אמונות שהפנמת',
+    desc: 'אמונות ומשפטים שספגת מהסביבה בבית — שעדיין מנהלים אותך מבפנים',
+    reverse: false,
+    qs: [
+      'כשאני מתמודד/ת עם אתגר, אני שומע/ת בראשי קול שאומר בדיוק מה הורי היו אומרים',
+      'יש אמונות שאני מחזיק/ה על "איך העולם עובד" שקשה לי לשנות, גם כשאני רואה/ה ראיות הפוכות',
+      'אני מגדיר/ה "הצלחה" ו"כישלון" על פי סטנדרטים שספגתי בבית',
+      'יש משפטים שחוזרים בראשי מהילדות (כמו "אין לסמוך על אנשים" / "החיים הם מאבק")',
+      'הדרך שבה אני מגיב/ה לכסף, כישלון, או הצלחה מזכירה לי את הגישה שראיתי בבית'
+    ],
+    scaleLabels: ['כמעט אף פעם','לעיתים','לפעמים','לעיתים קרובות','כמעט תמיד']
+  },
+  {
+    id: 'emotional',
+    em: '❤️',
+    name: 'נאמנות רגשית',
+    desc: 'המידה שבה הרגשות שלך "שמורים" עבור הוריך — על חשבון הרגשות שלך',
+    reverse: false,
+    qs: [
+      'כשאני מצליח/ה יותר מהורי, אני חש/ה אי-נוחות, אשמה, או חוסר לגיטימיות',
+      'קשה לי לשמוח לחלוטין על הצלחותיי בזמן שאחד מהורי סובל',
+      'אני דואג/ת לרגשות הורי לעיתים יותר ממה שאני דואג/ת לרגשות שלי',
+      'כשהורה שלי כועס, עצוב, או מאוכזב — אני מרגיש/ה שזו אחריותי לתקן',
+      'יש נושאים שאני נמנע/ת מהם כי אני לא רוצה/ה לפגוע בהורי'
+    ],
+    scaleLabels: ['כמעט אף פעם','לעיתים','לפעמים','לעיתים קרובות','כמעט תמיד']
+  },
+  {
+    id: 'orphan',
+    em: '👤',
+    name: 'חיבור לכאב ילדות',
+    desc: 'חיפוש דמויות הוריות — בבוסים, שותפים, מורים — כפיצוי על מה שלא קיבלת',
+    reverse: false,
+    qs: [
+      'אני מייחס/ת חשיבות יתרה לאישור של מנהלים, מורים, או דמויות סמכות',
+      'כשדמות בוגרת מאשרת אותי, זה מרגיש עמוק ושונה מאישור של עמיתים',
+      'אני מוצא/ת את עצמי מחפש/ת "מה שלא קיבלתי מהבית" בתוך זוגיות, חברויות, או עבודה',
+      'אני נוטה לאכזבות גדולות כשדמויות שאני מעריך/ה "לא מגיבות כמו שציפיתי"',
+      'בתוך קשרים קרובים, לפעמים אני מרגיש/ה שאני הילד/ה ולא המבוגר/ת'
+    ],
+    scaleLabels: ['כמעט אף פעם','לעיתים','לפעמים','לעיתים קרובות','כמעט תמיד']
+  },
+  {
+    id: 'needs',
+    em: '🌱',
+    name: 'בקשות שלא נענו',
+    desc: 'ששת הצרכים הבסיסיים — המידה שנענו אצלך בילדות (ציון גבוה = לא נענו)',
+    reverse: true,
+    qs: [
+      'בילדות הרגשתי שייך/ת לחלוטין למשפחה — שיש לי מקום ושאני מתאים/ה כמו שאני',
+      'הרגשתי שרגשותיי, מחשבותיי ורצונותיי נתפסו כלגיטימיים בבית',
+      'הייתה לי קרבה רגשית עמוקה עם לפחות אחד מהוריי',
+      'הרגשתי חופשי/ה להיות עצמי — ללא לחץ להיות "טוב/ה" בדרך מסוימת',
+      'עודדו אותי לחשוב, לבחור, ולקבל החלטות בעצמי',
+      'יכולתי לבטא את האמת שלי בבית — כולל כעס, עצב וחלומות',
+      'הרגשתי שרואים אותי כפרט ייחודי — לא רק כבן/בת של המשפחה'
+    ],
+    scaleLabels: ['כלל לא','במעט','חלקית','ברוב המקרים','לחלוטין']
+  },
+  {
+    id: 'patterns',
+    em: '🔄',
+    name: 'דפוסי קשר חוזרים',
+    desc: 'חזרה על הדינמיקות שראית בבית — ביחסים, בזוגיות, ובעבודה שלך',
+    reverse: false,
+    qs: [
+      'אני מזהה/ה דמיון בין הדינמיקות ביחסים שלי לאלה שראיתי בין הורי',
+      'הדרך שבה אני מתמודד/ת עם קונפליקטים דומה לדרך שנלמדה בבית',
+      'אני נוטה להתגונן, לסגת, או להישתק באותן סיטואציות שבהן הוריי נהגו כך',
+      'מוצא/ת את עצמי בתפקיד קבוע ביחסים (המטפל/ת, החזק/ה, השקט/ה) שהיה לי גם בבית',
+      'אחד היחסים הקרובים שלי מזכיר לי את הדינמיקה עם אחד מהוריי'
+    ],
+    scaleLabels: ['כמעט אף פעם','לעיתים','לפעמים','לעיתים קרובות','כמעט תמיד']
+  }
+];
+
+const INSIGHTS = {
+  mantras: {
+    low:  'המנטרות מהבית אינן שולטות בך הרבה — כנראה בחנת ועיבדת את האמונות שספגת.',
+    mid:  'חלק מהמשפטים שספגת בבית עדיין פועלים ברקע. שווה לבחון אילו אמונות עדיין מנהלות אותך.',
+    hi:   'המנטרות מהבית פועלות ברמה גבוהה. קולם של הוריך עדיין מהדהד חזק בקבלת ההחלטות שלך.'
+  },
+  emotional: {
+    low:  'הרגשות שלך שייכים לך. הגבולות בינך לבין הורי מפותחים יחסית.',
+    mid:  'לפעמים אתה/את שומר/ת על הרגשות של הוריך על חשבון שלך — יש מקום לבחון את זה.',
+    hi:   'הנאמנות הרגשית שלך להוריך גבוהה מאוד. הרגשות שלהם תופסים מקום משמעותי על חשבון הרגשות שלך.'
+  },
+  orphan: {
+    low:  'אתה/את פחות זקוק/ה לאישור הורי מדמויות חיצוניות. הפנמת דמות הורה פנימית יחסית.',
+    mid:  'לפעמים אתה/את מחפש/ת "הורה" בדמויות אחרות — זה טבעי, אבל כדאי להיות מודע/ת לזה.',
+    hi:   'אתה/את נוטה לחפש דמויות הוריות מחוץ לבית. זה מחיר של אהבה שלא קיבלת מספיק בילדות.'
+  },
+  needs: {
+    low:  'רוב הצרכים הבסיסיים שלך נענו בילדות — זהו בסיס איתן לצמיחה.',
+    mid:  'חלק מהצרכים הבסיסיים לא קיבלו מענה מלא. אלו האזורים שכדאי להקדיש להם תשומת לב.',
+    hi:   'מספר צרכים בסיסיים לא קיבלו מענה בילדות. זה מקור כאב אמיתי, ומוקד חשוב לריפוי.'
+  },
+  patterns: {
+    low:  'אתה/את פחות חוזר/ת על הדפוסים שראית בבית — כנראה עיבדת/י ושינית/י הרבה.',
+    mid:  'חלק מהדינמיקות מהבית חוזרות ביחסים שלך — מודעות תאפשר לך לבחור אחרת.',
+    hi:   'הדפוסים מהבית חוזרים בצורה משמעותית ביחסים שלך — כבוגר/ת אתה/את לעיתים חי/ה את מה שראית בילדות.'
+  }
+};
+
+const EXERCISES = {
+  mantras: {
+    title: 'שינוי מנטרות',
+    items: [
+      { name: 'מיפוי המנטרות', text: 'רשום/י 5 משפטים שחוזרים בראשך כשמשהו מאתגר קורה. לצד כל משפט — כתוב/י: "מי אמר את זה לראשונה?" ו"האם זה עדיין נכון עבורי היום?"' },
+      { name: 'כתיבת מנטרה חדשה', text: 'לכל מנטרה ישנה שזיהית, כתוב/י גרסה חדשה. לדוגמה: "אין לסמוך על אנשים" → "אני בוחר/ת בזהירות ופתוח/ה לאנשים שמוכיחים את עצמם."' },
+      { name: 'שיחה עם הקול הפנימי', text: 'כשאתה/את שומע/ת את "הקול מהבית" — עצור/י ושאל/י: "האם זה משרת אותי עכשיו, או נאמנות להורי?" אין צורך להילחם בקול, פשוט להכיר בו.' }
+    ]
+  },
+  emotional: {
+    title: 'שחרור נאמנות רגשית',
+    items: [
+      { name: 'הפרדת רגשות', text: 'כשאתה/את מרגיש/ה אחריות לרגשות הוריך, עצור/י ושאל/י: "האם הרגש הזה שלי, או אני \'נושא/ת\' אותו עבורם?" כתוב/י את ההבדל.' },
+      { name: 'תרגיל החגיגה', text: 'הפעם הבאה שתצליח/י — חגוג/י אותה במודע. שים לב אם מופיעה אשמה. אם כן, אמור/י: "ההצלחה שלי לא לוקחת מהם. אנחנו לא כלים קשורים."' },
+      { name: 'גבול רגשי פשוט', text: 'בפעם הבאה שהורה שלך שותף/ת לך בכאב שלו/ה — תרגל/י להיות נוכח/ת ואמפתי/ת, מבלי לקחת אחריות לפתור. אפשר לומר: "אני שומע/ת אותך. זה קשה."' }
+    ]
+  },
+  orphan: {
+    title: 'ריפוי ניבור היתום',
+    items: [
+      { name: 'מיפוי הדמויות', text: 'רשום/י דמויות בחיים שאתה/את מחפש/ת מהן אישור מיוחד. לצד כל אחת — מה אתה/את מחפש/ת? ומי בבית ילדותך לא נתן לך את זה?' },
+      { name: 'הורות עצמית', text: 'כתוב/י מכתב לעצמך מהפרספקטיבה של "הורה אידיאלי". מה ההורה הזה היה אומר לך על ההצלחות שלך? על הכישלונות? על מי שאתה/את?' },
+      { name: 'חיבוק ילד הפנים', text: 'עצום/י עיניים. דמיין/י את עצמך בגיל שבו הכי היית זקוק/ה לאהבה. גש/י לילד/ה הזה, שב/י לידו/ה ואמור/י: "אני כאן. אתה/את לא לבד יותר."' }
+    ]
+  },
+  needs: {
+    title: 'מילוי הצרכים שלא נענו',
+    items: [
+      { name: 'שש הבקשות', text: 'קרא/י את 6 הבקשות בקול: שייכות, כבוד, קרבה, חופשיות, עצמאות, ביטוי. איזו מדליקה תגובה רגשית? זו כנראה הבקשה שהכי לא נענתה.' },
+      { name: 'תת לעצמך מה שלא קיבלת', text: 'לכל צורך שזיהית — מצא/י דרך לתת אותו לעצמך כיום. לדוגמה: "לא קיבלתי הכרה" → קיים/י טקס שבועי שבו אתה/את מכיר/ה בהישגים שלך.' },
+      { name: 'קבוצת תמיכה', text: 'שקול/י טיפול קבוצתי. ריפוי צרכים ילדותיים קורה הכי עמוק בתוך קבוצה — כי בקבוצה אפשר לחוות מחדש שייכות, כבוד, וביטוי.' }
+    ]
+  },
+  patterns: {
+    title: 'שבירת דפוסי קשר',
+    items: [
+      { name: 'מפת הדפוסים', text: 'בחר/י יחס אחד משמעותי ורשום/י: מה הדינמיקה ביניכם? מה הדינמיקה הזו מזכירה לך מהבית? מה התפקיד שלך בה?' },
+      { name: 'עצירה מודעת', text: 'כשאתה/את מרגיש/ה שנכנס/ת לדפוס מוכר — עצור/י. נשום/י. שאל/י: "מה הילד/ה שבי צריך/ה עכשיו? ומה המבוגר/ת שבי יכול/ה לבחור לעשות?"' },
+      { name: 'שיחה על הדפוס', text: 'עם אדם קרוב ובטוח, שתף/י: "שמתי לב שאני חוזר/ת על דפוס מסוים — האם אתה/את מזהה/ה את זה?" שיח פתוח על דפוסים הוא הצעד הראשון לשינוי.' }
+    ]
+  }
+};
+
+// -------------------------------------------------------
+// STATE
+// -------------------------------------------------------
+let catIdx = 0;
+let answers = {};
+let scores  = {};
+
+// -------------------------------------------------------
+// QUIZ
+// -------------------------------------------------------
+function startQuiz() {
+  catIdx = 0;
+  go('s-quiz');
+  renderCat();
+}
+
+function renderCat() {
+  const cat = CATS[catIdx];
+  const totalQ = CATS.reduce((s,c) => s + c.qs.length, 0);
+  const doneQ  = CATS.slice(0, catIdx).reduce((s,c) => s + c.qs.length, 0);
+
+  document.getElementById('prog-label').textContent =
+    `קטגוריה ${catIdx+1} מתוך ${CATS.length}`;
+  document.getElementById('prog-fill').style.width =
+    Math.round(doneQ / totalQ * 100) + '%';
+
+  document.getElementById('cat-hdr').innerHTML = `
+    <div class="cat-header">
+      <div class="ce">${cat.em}</div>
+      <h2>${cat.name}</h2>
+      <p>${cat.desc}</p>
+    </div>`;
+
+  let html = '';
+  cat.qs.forEach((q, i) => {
+    const key = `${cat.id}_${i}`;
+    const cur = answers[key];
+    html += `<div class="qcard">
+      <div class="qtext">${q}</div>
+      <div class="scale">
+        ${[1,2,3,4,5].map((v,vi) => `
+          <div class="scale-opt">
+            <input type="radio" name="${key}" id="${key}_${v}" value="${v}"
+              ${cur == v ? 'checked' : ''} onchange="answers['${key}']=${v}">
+            <label for="${key}_${v}">${cat.scaleLabels[vi]}</label>
+          </div>`).join('')}
+      </div>
+      <div class="scale-ends"><span>⬅ לא מתאים</span><span>מתאים מאוד ➡</span></div>
+    </div>`;
+  });
+  document.getElementById('qs').innerHTML = html;
+
+  document.getElementById('btn-prev').style.display = catIdx > 0 ? '' : 'none';
+  document.getElementById('btn-next').textContent =
+    catIdx < CATS.length - 1 ? 'הבא ←' : 'לתוצאות ←';
+
+  window.scrollTo(0, 0);
+}
+
+function nextCat() {
+  const cat = CATS[catIdx];
+  const missing = cat.qs.filter((_,i) => !answers[`${cat.id}_${i}`]);
+  if (missing.length) {
+    alert(`נא לענות על כל השאלות (חסרות ${missing.length} תשובות)`);
+    return;
+  }
+  if (catIdx < CATS.length - 1) { catIdx++; renderCat(); }
+  else calcResults();
+}
+
+function prevCat() {
+  if (catIdx > 0) { catIdx--; renderCat(); }
+}
+
+// -------------------------------------------------------
+// RESULTS
+// -------------------------------------------------------
+function calcResults() {
+  CATS.forEach(cat => {
+    let sum = 0;
+    cat.qs.forEach((_,i) => {
+      const v = parseInt(answers[`${cat.id}_${i}`] || 0);
+      sum += cat.reverse ? (6 - v) : v;
+    });
+    scores[cat.id] = Math.round(sum / (cat.qs.length * 5) * 100);
+  });
+  renderResults();
+  go('s-results');
+}
+
+function level(s) {
+  if (s < 35) return { lbl:'נמוך',   cls:'lv-low', em:'🟢', key:'low' };
+  if (s < 65) return { lbl:'בינוני', cls:'lv-mid', em:'🟡', key:'mid' };
+  return         { lbl:'גבוה',   cls:'lv-hi',  em:'🔴', key:'hi' };
+}
+
+function renderResults() {
+  let html = '';
+  CATS.forEach(cat => {
+    const s = scores[cat.id];
+    const lv = level(s);
+    html += `<div class="rcard">
+      <div class="rcard-top">
+        <div class="rcat-name"><span>${cat.em}</span><span>${cat.name}</span></div>
+        <div class="rscore-label">${lv.em} ${lv.lbl} (${s}%)</div>
+      </div>
+      <div class="rtrack">
+        <div class="rfill ${lv.cls}" style="width:0%" data-w="${s}"></div>
+      </div>
+      <p class="rinsight">${INSIGHTS[cat.id][lv.key]}</p>
+    </div>`;
+  });
+  document.getElementById('res').innerHTML = html;
+  setTimeout(() => {
+    document.querySelectorAll('.rfill').forEach(b => b.style.width = b.dataset.w + '%');
+  }, 120);
+}
+
+// -------------------------------------------------------
+// HEALING
+// -------------------------------------------------------
+function showHealing() {
+  renderExercises();
+  go('s-healing');
+}
+
+function renderExercises() {
+  const sorted = Object.entries(scores).sort(([,a],[,b]) => b - a);
+  let html = '';
+  sorted.forEach(([id, s]) => {
+    if (s < 35) return;
+    const cat = CATS.find(c => c.id === id);
+    const lv  = level(s);
+    const ex  = EXERCISES[id];
+    html += `<div class="hsec">
+      <h3>${cat.em} ${ex.title} &nbsp;${lv.em} ${lv.lbl}</h3>
+      ${ex.items.map(e => `<div class="hex"><h4>${e.name}</h4><p>${e.text}</p></div>`).join('')}
+    </div>`;
+  });
+  if (!html) html = `<div class="hsec"><h3>🌟 תוצאות מרשימות!</h3>
+    <p>הציונים שלך נמוכים — כנראה עשית/ה עבודה פנימית משמעותית. המשך/י לתרגל.</p></div>`;
+  document.getElementById('exdiv').innerHTML = html;
+}
+
+// -------------------------------------------------------
+// UTILS
+// -------------------------------------------------------
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function switchTab(paneId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(paneId).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
